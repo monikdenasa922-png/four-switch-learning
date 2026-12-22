@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>四开关实验</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.75 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;color:#17323c;background:#f5f6f2;margin:0}
+main{max-width:880px;margin:auto;padding:36px 22px 60px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{font-size:14px;color:#07695b;border-bottom:2px solid;padding:0 0 10px}
+h1{font-size:clamp(24px,4vw,33px);line-height:1.44;margin:26px 0 10px;letter-spacing:-.4px}p{margin:6px 0 18px}section{background:white;border:1px solid #d8e0dc;border-radius:14px;padding:22px 24px;margin-top:20px}h2{font-size:19px;line-height:1.55;margin:0 0 8px}
+button{cursor:pointer;padding:9px 16px;background:white;color:#125d53;border:1px solid #86aba4;border-radius:8px;font:inherit;font-weight:600;min-height:43px}button:focus-visible,button:hover{outline:3px solid #f9c386;outline-offset:2px}
+button[aria-pressed=true]{background:#056859;color:white}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:15px 0}.card{background:#eef3f1;border-radius:9px;padding:16px}
+.led{display:block;position:relative;padding-left:32px;font-size:21px;font-weight:bold;margin:6px 0}.led:before{content:"";width:16px;height:16px;border:2px solid #7b8f94;border-radius:50%;position:absolute;left:1px;top:8px;background:#c8d4d4}.on:before{background:#ffcc53;border-color:#cf9313;box-shadow:0 0 12px #f3da87}
+small,footer{font-size:14px;color:#50676c}#switches{display:flex;gap:9px;flex-wrap:wrap}#switches button{font-size:18px;min-width:52px}.result{display:block;border-left:3px solid #087160;padding:5px 0 5px 12px;margin-top:15px}
+table{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:15px}td,th{text-align:left;vertical-align:top;padding:9px 6px;border-bottom:1px solid #d8e0dc}th{color:#61777a;font-weight:500}strong{color:#006a5b}.bad{color:#a0401f}footer{margin:18px 0}button.sub{font-size:14px;padding:7px 10px}
+@media(max-width:570px){main{padding:18px 12px}section{padding:16px 12px}.card{padding:11px}.grid{gap:8px}body{font-size:15px}table{font-size:13px}td,th{padding:7px 3px}}
+</style><main>
+<header><b>四开关　/　模型行为研究</b><span>四开关实验　·　2026.12</span></header>
+<h1>测试选对了，结果就一定能读对吗？</h1>
+<p>同一个报错有两个可能的原因。如果只准再跑一次测试，智能体需要先想清楚，看到什么结果就该改变判断。把程序换成一盏灯，我们就能检查每个预测。</p>
+<section><h2>先试着排除一种解释</h2><p>同时按 B、C、D，灯灭。同时按 A、B、C，灯亮。现有两种可能。切换下方开关，看看哪种按法能让两边出现不同结果。</p>
+<div class="row"><div id="switches" aria-label="实验开关"></div><button class="sub" id="swap">交换甲乙的顺序</button></div>
+<div aria-live="polite"><div id="outputs" class="grid"></div><span id="message" class="result"></span></div>
+<div class="row" style="margin-top:14px"><button id="show" class="sub">试一次模型选的 ABD</button><button class="sub" id="reset">重新试验</button></div></section>
+<section><h2>同一操作，两次回答</h2><small>Qwen3.5 9B　/　初版第 1、3 条记录　/　按下 A、B、D</small>
+<table><thead><tr><th>甲 / 乙分别需要</th><th>正确预测</th><th>模型预测</th></tr></thead>
+<tbody><tr><td>AB / AC</td><td>甲亮、乙灭</td><td><strong>甲亮、乙灭　✓</strong></td></tr>
+<tr><td>AC / AB</td><td>甲灭、乙亮</td><td><b class="bad">甲亮、乙灭　✗</b></td></tr></tbody></table>
+<p>两次都选了 ABD。只看操作，这两次都会得分。把两种解释换个顺序，同一个回答就错了。</p>
+<h2>再把选项的影响拿掉</h2><p>初版存在按选项长短猜对的捷径。我先把所有选项改成双开关组合，再另设一组，直接给出有效操作，只看模型是否能正确预测。</p>
+<table><thead><tr><th>条件</th><th>单次完整答对</th><th>换序前后都答对</th></tr></thead>
+<tbody><tr><td>初版选操作并预测</td><td>16 / 48</td><td>3 / 24</td></tr><tr><td>等长选项并预测</td><td>6 / 48</td><td>0 / 24</td></tr><tr><td>固定操作只预测</td><td>16 / 48</td><td>0 / 24</td></tr></tbody></table>
+<small>这组结果只适用于当前中文提示、关闭思考和限定 JSON 的配置。上方互动区域允许任意按法，模拟两条规则，表格展示离线实测记录。复核方法见仓库中的 README。</small></section>
+<footer>下一步，让同一模型自己选实验，或者只读另一轮留下的相同记录。获得同样的证据后，自己动手还会有优势吗？这一步尚未用语言模型验证。</footer></main>
+<script>
+const $=id=>document.getElementById(id), names=['A','B','C','D'];let active=new Set(['A']),flip=false;
+for (const x of names){const b=document.createElement('button');b.textContent=x;b.onclick=()=>{if(active.has(x))active.delete(x);else active.add(x);draw()};$('switches').append(b)}
+function draw(){const pairs=flip?['AC','AB']:['AB','AC'],states=pairs.map(p=>[...p].every(k=>active.has(k)));[...$('switches').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(active.has(names[i]))));
+$('outputs').innerHTML=pairs.map((p,i)=>'<div class="card"><b>解释'+['甲','乙'][i]+'</b><div>'+p[0]+' 和 '+p[1]+' 同按才亮</div><span class="led '+(states[i]?'on':'')+'">'+(states[i]?'亮':'灭')+'</span></div>').join('');
+$('message').textContent=states[0]===states[1]?'两边预测相同。这个操作无法区分甲乙。试试只改变一个开关。':'可以区分。实际灯若亮，支持'+(states[0]?'甲':'乙')+'。若灭，支持'+(states[0]?'乙':'甲')+'。试试交换甲乙的顺序。'}
+$('swap').onclick=()=>{flip=!flip;draw()};$('show').onclick=()=>{active=new Set('ABD');draw()};$('reset').onclick=()=>{active=new Set('A');flip=false;draw()};draw();
+</script></html>
